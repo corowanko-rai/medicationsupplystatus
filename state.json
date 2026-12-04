@@ -1,14 +1,14 @@
 {
-  "url": "https://www.mhlw.go.jp/content/10800000/261203iyakuhinkyoukyu.xlsx",
-  "sha256": "1ec1c39d24b0e3c3aeb358537d18bbc8e583700436ed375569e0fc43ecb912f4",
-  "label": "医療用医薬品供給状況（令和８年12月３日現在）",
+  "url": "https://www.mhlw.go.jp/content/10800000/261204iyakuhinkyoukyu.xlsx",
+  "sha256": "adfa87dfad5c91837e2103cc441121e75e5af00dcd2fdaa8813b2b89acf00b26",
+  "label": "医療用医薬品供給状況（令和８年12月４日現在）",
   "sig": {
-    "etag": "\"17deb2-661c3d1aa6bbe\"",
-    "last_modified": "Fri, 04 Dec 2026 00:18:44 GMT",
-    "size": "1564338"
+    "etag": "\"17def8-661cc2dae4486\"",
+    "last_modified": "Fri, 04 Dec 2026 10:17:07 GMT",
+    "size": "1564408"
   },
-  "as_of": "2026-12-03",
-  "items": 16433,
-  "updated_at": "2026-12-04T09:58:01+09:00",
-  "last_checked": "2026-12-04T09:58:01+09:00"
+  "as_of": "2026-12-04",
+  "items": 16435,
+  "updated_at": "2026-12-05T01:22:52+09:00",
+  "last_checked": "2026-12-05T01:22:52+09:00"
 }
