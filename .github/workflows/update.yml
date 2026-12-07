@@ -212,8 +212,43 @@ jobs:
           if [ $code -eq 1 ]; then echo "::warning::製品一覧を更新できませんでした。前の一覧を残します。"; fi
           exit 0
 
-      - name: 状態ファイルとスナップショットをコミット
+      # 【2026-11】公開を「コミットの前」に移し、失敗したら1回やり直す。
+      # 11/20版で、取り込みとコミットは成功したのに公開（deploy-pages）だけが
+      # GitHub側の一時的な不具合で失敗した。コミット済みのため以降の定期実行は
+      # 「変更なし」と判断し、ページが古いまま残った。
+      # 公開に成功したときだけ状態ファイルをコミットすれば、失敗しても
+      # 次の定期実行で取り込みからやり直され、自然に直る。
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
         if: steps.run.outputs.code == '0'
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        if: steps.run.outputs.code == '0'
+        with:
+          path: public
+
+      - name: 公開（GitHub Pages）
+        id: deploy
+        if: steps.run.outputs.code == '0'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      - name: 公開に失敗したら少し待つ
+        if: steps.run.outputs.code == '0' && steps.deploy.outcome == 'failure'
+        run: |
+          echo "::warning::公開に失敗しました。90秒待ってもう一度公開します。"
+          sleep 90
+
+      - name: 公開をやり直す
+        id: deploy2
+        if: steps.run.outputs.code == '0' && steps.deploy.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # 公開に成功したときだけコミットする（上の説明を参照）
+      - name: 状態ファイルとスナップショットをコミット
+        if: >-
+          steps.run.outputs.code == '0' &&
+          (steps.deploy.outcome == 'success' || steps.deploy2.outcome == 'success')
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -325,13 +360,12 @@ jobs:
             echo "コミットは不要です。"
           fi
 
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-        if: steps.run.outputs.code == '0'
-
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: steps.run.outputs.code == '0'
-        with:
-          path: public
-
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        if: steps.run.outputs.code == '0'
+      # 2回とも公開に失敗したときは、実行全体を失敗にして気づけるようにする。
+      # 状態ファイルはコミットしていないので、次の定期実行で取り込みからやり直す。
+      - name: 公開の失敗を知らせる
+        if: >-
+          steps.run.outputs.code == '0' &&
+          steps.deploy.outcome == 'failure' && steps.deploy2.outcome != 'success'
+        run: |
+          echo "::error::ページの公開に2回失敗しました。状態ファイルはコミットしていないため、次の定期実行で取り込みからやり直します。急ぐときは Run workflow（mode=local）を実行してください。"
+          exit 1
