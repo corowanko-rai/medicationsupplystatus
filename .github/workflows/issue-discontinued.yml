@@ -106,6 +106,13 @@ jobs:
           mkdir -p public
           cp 医薬品供給状況_検索.html public/index.html
 
+      # ホーム画面ウィジェットが読みに行く「直近の変化」を公開フォルダに作る。
+      # 厚労省の公開情報だけを載せる（採用薬は載せない）。失敗しても公開は続ける。
+      - name: ウィジェット用データを作る
+        if: steps.apply.outputs.code == '0'
+        continue-on-error: true
+        run: python make_widget_data.py public/widget-changes.json
+
       - uses: actions/configure-pages@v5
         if: steps.apply.outputs.code == '0'
 
