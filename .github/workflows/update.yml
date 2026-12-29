@@ -219,6 +219,18 @@ jobs:
           if [ $code -eq 1 ]; then echo "::warning::製品一覧を更新できませんでした。前の一覧を残します。"; fi
           exit 0
 
+      # ステロイド外用薬ランク（調剤ツールの1つ）が読みに行く製品一覧を作り、公開フォルダに置く。
+      # 取得済みのExcelから作るだけで、厚労省へはアクセスしない。
+      # 作れなかったときは、リポジトリにある前回の一覧を置く。失敗しても公開は続ける。
+      - name: ステロイド外用薬ランク用の製品一覧を作る
+        if: steps.run.outputs.code == '0'
+        continue-on-error: true
+        run: |
+          set +e
+          python make_steroid_list.py
+          if [ -f steroid-products.json ]; then cp steroid-products.json public/; fi
+          exit 0
+
       # 【2026-11】公開を「コミットの前」に移し、失敗したら1回やり直す。
       # 11/20版で、取り込みとコミットは成功したのに公開（deploy-pages）だけが
       # GitHub側の一時的な不具合で失敗した。コミット済みのため以降の定期実行は
@@ -265,6 +277,7 @@ jobs:
           for f in state.json snapshot.json prices.json kiso.json \
                    sentei.json ippanmei.json latest.xlsx \
                    gaiyo_latest.xlsx kongo-list.json kongo-list-version.json \
+                   steroid-products.json \
                    データの成り立ち_値入り.html; do
             [ -f "$f" ] && git add "$f"
           done
